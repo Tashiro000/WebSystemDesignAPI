@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Todo App</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#f5f5f5;
+    margin:0;
+}
+
+.container{
+    width:700px;
+    margin:40px auto;
+    background:white;
+    padding:30px;
+    border-radius:10px;
+    box-shadow:0 0 10px rgba(0,0,0,.15);
+}
+
+h1{
+    text-align:center;
+    color:#333;
+}
+
+input,select{
+    width:100%;
+    padding:10px;
+    margin:8px 0;
+    border:1px solid #ccc;
+    border-radius:5px;
+    box-sizing:border-box;
+}
+
+button{
+    padding:10px 18px;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+    color:white;
+}
+
+.add{
+    background:#28a745;
+}
+
+.update{
+    background:#007bff;
+}
+
+.delete{
+    background:#dc3545;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+
+th,td{
+    border-bottom:1px solid #ddd;
+    padding:10px;
+    text-align:center;
+}
+
+th{
+    background:#007bff;
+    color:white;
+}
+
+.done{
+    color:green;
+    font-weight:bold;
+}
+
+.todo{
+    color:orange;
+    font-weight:bold;
+}
+
+#editArea{
+    display:none;
+    margin-top:30px;
+    padding-top:20px;
+    border-top:2px solid #ddd;
+}
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📝 Todo App</h1>
+
+<input id="title" placeholder="タイトル">
+
+<select id="status">
+<option value="todo">todo</option>
+<option value="done">done</option>
+</select>
+
+<button class="add" onclick="addTask()">＋ タスク追加</button>
+
+<h2>タスク一覧</h2>
+
+<table>
+
+<thead>
+<tr>
+<th>ID</th>
+<th>タイトル</th>
+<th>状態</th>
+<th>操作</th>
+</tr>
+</thead>
+
+<tbody id="taskList"></tbody>
+
+</table>
+
+<div id="editArea">
+
+<h2>編集</h2>
+
+<input id="editTitle">
+
+<select id="editStatus">
+<option value="todo">todo</option>
+<option value="done">done</option>
+</select>
+
+<button class="update" onclick="updateTask()">更新</button>
+
+</div>
+
+</div>
+
+<script>
+
+const API="http://localhost:3000/api/tasks";
+
+let editId=null;
+
+async function getTasks(){
+
+    const res=await fetch(API);
+    const tasks=await res.json();
+
+    const tbody=document.getElementById("taskList");
+
+    tbody.innerHTML="";
+
+    tasks.forEach(task=>{
+
+        tbody.innerHTML+=`
+        <tr>
+            <td>${task.id}</td>
+            <td>${task.title}</td>
+            <td class="${task.status}">
+                ${task.status}
+            </td>
+
+            <td>
+
+            <button class="update"
+            onclick="editTask(${task.id},'${task.title}','${task.status}')">
+            編集
+            </button>
+
+            <button class="delete"
+            onclick="deleteTask(${task.id})">
+            削除
+            </button>
+
+            </td>
+
+        </tr>
+        `;
+
+    });
+
+}
+
+async function addTask(){
+
+    const title=document.getElementById("title").value;
+    const status=document.getElementById("status").value;
+
+    await fetch(API,{
+        method:"POST",
+        headers:{
+            "Content-Type":"application/json"
+        },
+        body:JSON.stringify({title,status})
+    });
+
+    document.getElementById("title").value="";
+
+    getTasks();
+
+}
+
+function editTask(id,title,status){
+
+    editId=id;
+
+    document.getElementById("editArea").style.display="block";
+
+    document.getElementById("editTitle").value=title;
+    document.getElementById("editStatus").value=status;
+
+}
+
+async function updateTask(){
+
+    const title=document.getElementById("editTitle").value;
+    const status=document.getElementById("editStatus").value;
+
+    await fetch(API+"/"+editId,{
+        method:"PUT",
+        headers:{
+            "Content-Type":"application/json"
+        },
+        body:JSON.stringify({title,status})
+    });
+
+    document.getElementById("editArea").style.display="none";
+
+    getTasks();
+
+}
+
+async function deleteTask(id){
+
+    if(!confirm("削除しますか？")) return;
+
+    await fetch(API+"/"+id,{
+        method:"DELETE"
+    });
+
+    getTasks();
+
+}
+
+getTasks();
+
+</script>
+
+</body>
+</html>
